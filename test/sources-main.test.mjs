@@ -13,7 +13,7 @@ import { SOURCES, harnessName, scanAll } from '../src/sources/index.mjs';
 
 const tmp = (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cuckcode-main-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
   return dir;
 };
 const write = (file, records) => {

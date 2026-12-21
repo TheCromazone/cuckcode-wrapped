@@ -68,7 +68,9 @@ export async function* readLines(file) {
   } catch {
     /* truncated or vanished: keep what we have */
   } finally {
-    stream.destroy();
+    // Wait for the handle to really close: on Windows an open file cannot be moved or deleted.
+    lines.close();
+    if (!stream.closed) await new Promise((resolve) => stream.once('close', resolve).destroy());
   }
 }
 

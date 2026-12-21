@@ -120,7 +120,7 @@ test('timestamps in any of the usual spellings become milliseconds', () => {
 
 test('the archive brings back sessions whose logs are gone, and keeps the file private', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cuckcode-archive-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
   const a = { ...newSession('codex', 'a'), turns: 1 };
   const b = { ...newSession('codex', 'b'), turns: 2 };
   assert.equal(mergeArchive([a, b], { dir, label: '2026' }).recovered, 0);
