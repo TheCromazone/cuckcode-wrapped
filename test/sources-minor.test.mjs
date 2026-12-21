@@ -247,6 +247,10 @@ test('copilot: receipts by session and sequence, snapshot differences when there
 
 test('amp: the ledger wins when a thread has one, message usage otherwise', async (t) => {
   const dir = tmp(t);
+  write(path.join(dir, 'T-windows.json'), {
+    env: { initial: { trees: [{ uri: 'file:///c%3A/work/app' }] } },
+    messages: [{ role: 'user', content: 'hello', timestamp: '2026-01-30T10:00:00.000Z' }],
+  });
   write(path.join(dir, 'T-ledger.json'), {
     id: 'T-ledger',
     title: 'Refactor billing',
@@ -274,7 +278,8 @@ test('amp: the ledger wins when a thread has one, message usage otherwise', asyn
   });
 
   const { sessions } = await amp.scan({ dirs: [dir] });
-  const { 'amp:T-ledger': ledger, 'amp:T-messages': plain } = byId(sessions);
+  const { 'amp:T-ledger': ledger, 'amp:T-messages': plain, 'amp:T-windows': windows } = byId(sessions);
+  assert.equal(windows.cwd, 'c:\\work\\app');
   assert.deepEqual([ledger.harness, ledger.cwd, ledger.title, ledger.turns, ledger.prompts, ledger.tools.Read], ['amp', '/work/my app', 'Refactor billing', 2, 1, 1]);
   const sonnet = ledger.models['claude-sonnet-4-20250514'];
   assert.deepEqual([sonnet.in, sonnet.out, sonnet.cr, sonnet.cw5], [1200, 340, 7000, 500]);

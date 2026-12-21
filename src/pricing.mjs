@@ -1,7 +1,7 @@
 // List prices in USD per million tokens, plus the small amount of model
 // trivia the story needs (who made it, is it open weights, how grand is it).
 //
-// Claude: https://platform.claude.com/docs/en/about-claude/pricing (read 2026-12-20).
+// Claude: https://platform.claude.com/docs/en/about-claude/pricing (read 2026-12-21).
 //   Cache writes are 1.25x (5 minute) and 2x (1 hour) of base input on every model.
 // Everyone else: src/prices.json, a trimmed copy of LiteLLM's public price list.
 // A model that is in neither place is left unpriced rather than guessed.
@@ -15,11 +15,11 @@ const CLAUDE = [
   [/(fable|mythos)-5-2/, row(8, 40, 0.2)],
   [/(fable|mythos)-5-1/, row(10, 50, 0.25)],
   [/(fable|mythos)-5(?!-\d(?!\d))/, row(10, 50, 1)],
-  [/opus-5-5/, row(4, 20, 0.2)],
+  [/opus-5-[56](?!\d)/, row(4, 20, 0.2)],
   [/opus-5(?!-\d(?!\d))/, row(5, 25, 0.5)],
   [/opus-4-[5-8](?!\d)/, row(5, 25, 0.5)],
   [/opus-4(-1)?(?!-\d(?!\d))/, row(15, 75, 1.5)],
-  [/sonnet-5-5/, row(2, 10, 0.1)],
+  [/sonnet-5-[56](?!\d)/, row(2, 10, 0.1)],
   [/sonnet-5(?!-\d(?!\d))/, row(2, 10, 0.2)],
   [/sonnet-4(-[56])?(?!-\d(?!\d))/, row(3, 15, 0.3)],
   [/haiku-5-5/, row(0.1, 0.5, 0.01)],
@@ -28,7 +28,7 @@ const CLAUDE = [
 
 // Claude Haiku 5.5 charges more once a single prompt passes 100,000 tokens.
 const HAIKU_55_LONG = row(0.5, 2.5, 0.05);
-const FAST_MODE = /(fable|mythos)-5-2|opus-5-5|opus-5(?!-\d(?!\d))/;
+const FAST_MODE = /(fable|mythos)-5-2|opus-5-[56](?!\d)|opus-5(?!-\d(?!\d))/;
 const WEB_SEARCH_USD = 0.01;
 const FREE = { ...row(0, 0, 0), local: true };
 
@@ -117,14 +117,15 @@ export function priceFor(model, provider) {
  * Cost of one API response at list price.
  * `u` is { in, out, cw5, cw1, cr, web, fast } in tokens (web = search requests);
  * `in` excludes cached tokens. When the model has no known price, the amount
- * the harness itself recorded (`reported`) is used, or 0.
+ * the harness itself recorded (`reported`) is used, or 0. Pass `long: false`
+ * when the usage is a sum of many calls and its size says nothing about any one.
  */
-export function costOf(model, usage, { provider, reported = 0 } = {}) {
+export function costOf(model, usage, { provider, reported = 0, long = true } = {}) {
   const id = lower(model);
   let price = priceFor(id, provider);
   if (!price) return reported > 0 ? reported : 0;
   const u = { in: 0, out: 0, cr: 0, cw5: 0, cw1: 0, web: 0, ...usage };
-  if (/haiku-5-5/.test(id) && u.in + u.cr + u.cw5 + u.cw1 > 100_000) price = HAIKU_55_LONG;
+  if (long && /haiku-5-5/.test(id) && u.in + u.cr + u.cw5 + u.cw1 > 100_000) price = HAIKU_55_LONG;
   const tokens =
     u.in * price.input + u.out * price.output + u.cw5 * price.write5m + u.cw1 * price.write1h + u.cr * price.read;
   const speed = u.fast && FAST_MODE.test(id) ? 2 : 1;

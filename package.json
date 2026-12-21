@@ -1,6 +1,6 @@
 {
   "name": "cuckcode-wrapped",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Your year of watching models write your code. A Wrapped for Claude Code, Codex, Gemini CLI, OpenCode and the rest.",
   "type": "module",
   "license": "MIT",

@@ -69,7 +69,10 @@ async function main() {
   if (options.version) return console.log(VERSION);
 
   if (options.json) {
-    const payload = await buildWrapped(options);
+    // A long scan should not look like a hang. Progress goes to the terminal only, never into the JSON.
+    const line = (text) => process.stderr.isTTY && process.stderr.write(`\r\x1b[K${text}`);
+    const payload = await buildWrapped({ ...options, onProgress: ({ step, done, total }) => line(total ? `${step}, ${done} of ${total}` : step) });
+    line('');
     return console.log(JSON.stringify(payload, null, 2));
   }
 

@@ -24,25 +24,38 @@ const AI_CREDIT = [
   ['Amp', /co-authored-by:[^\n]*\bamp\b|ampcode\.com/i],
   ['Devin', /co-authored-by:[^\n]*devin/i],
 ];
+
+/** Run `work` over `items`, a few at a time. Results keep the order of the items. */
+async function pooled(items, work, size = 8) {
+  const results = [];
+  const queue = items.entries();
+  await Promise.all(
+    Array.from({ length: size }, async () => {
+      for (const [index, item] of queue) results[index] = await work(item);
+    }),
+  );
+  return results;
+}
+
 const RECORD = '\x1e';
 const FIELD = '\x1f';
 
 /** The repository a folder belongs to. A worktree resolves to its main checkout. */
 async function repoRoot(dir) {
   if (!dir || !fs.existsSync(dir)) return null;
-  const common = await run('git', ['-C', dir, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { timeout: 4000 });
+  const common = await run('git', ['-C', dir, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { timeout: 15000 });
   if (common && path.basename(common.trim()) === '.git') return path.dirname(common.trim());
-  const top = await run('git', ['-C', dir, 'rev-parse', '--show-toplevel'], { timeout: 4000 });
+  const top = await run('git', ['-C', dir, 'rev-parse', '--show-toplevel'], { timeout: 15000 });
   return top ? top.trim() : null;
 }
 
 async function readRepo(root, { from, to }) {
-  const email = ((await run('git', ['-C', root, 'config', 'user.email'], { timeout: 4000 })) || '').trim().toLowerCase();
+  const email = ((await run('git', ['-C', root, 'config', 'user.email'], { timeout: 15000 })) || '').trim().toLowerCase();
   // No --stat: diffing large binary files can take minutes, and the story does not need line counts from git.
   const args = ['-C', root, 'log', '--all', '--no-merges', `--format=${RECORD}%aI${FIELD}%ae${FIELD}%s${FIELD}%B`];
   if (Number.isFinite(from)) args.push(`--since=${new Date(from).toISOString()}`);
   if (Number.isFinite(to)) args.push(`--until=${new Date(to).toISOString()}`);
-  const out = await run('git', args, { timeout: 20000 });
+  const out = await run('git', args, { timeout: 60000 });
   const repo = { root, commits: 0, ai: 0, by: {}, subjects: {}, late: 0 };
   if (!out) return repo;
 
@@ -67,19 +80,16 @@ async function readRepo(root, { from, to }) {
 /** `dirs` are working directories seen in sessions. Returns one entry per repository. */
 export async function scanGit(dirs, { from, to, onProgress = () => {} } = {}) {
   if ((await run('git', ['--version'], { timeout: 4000 })) === null) return { available: false, repos: [], byDir: {} };
-  const byDir = {};
-  const roots = new Map();
-  for (const dir of dirs) {
-    const root = await repoRoot(dir);
-    byDir[dir] = root;
-    if (root && !roots.has(root)) roots.set(root, null);
-  }
+  const found = await pooled(dirs, repoRoot);
+  const byDir = Object.fromEntries(dirs.map((dir, index) => [dir, found[index]]));
+  const roots = [...new Set(found.filter(Boolean))];
   let done = 0;
-  for (const root of roots.keys()) {
-    onProgress(done++, roots.size);
-    roots.set(root, await readRepo(root, { from, to }));
-  }
-  return { available: true, repos: [...roots.values()], byDir };
+  const repos = await pooled(roots, async (root) => {
+    const repo = await readRepo(root, { from, to });
+    onProgress(++done, roots.length);
+    return repo;
+  });
+  return { available: true, repos, byDir };
 }
 
 const GITHUB_QUERY = `query($from: DateTime!, $to: DateTime!) {

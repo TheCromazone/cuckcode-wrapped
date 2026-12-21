@@ -3,7 +3,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import readline from 'node:readline';
 
 export const home = () => os.homedir();
 
@@ -54,22 +53,51 @@ export function walk(dir, test, { depth = 12, skip } = {}) {
   return files;
 }
 
-/** Async iterator over the lines of a text file. Unreadable files yield nothing. */
-export async function* readLines(file) {
-  let stream;
+/** Open a file and start on its first chunk. A failure waits until somebody reads the stream. */
+function open(file) {
+  const stream = fs.createReadStream(file, { highWaterMark: 1024 * 1024 }).on('error', () => {});
+  stream.read(0);
+  return stream;
+}
+
+/**
+ * Each of `files` with its lines, in order. The next few are opened early:
+ * with a virus scanner looking on, opening a small file takes longer than reading it.
+ */
+export function* openAhead(files, count = 8) {
+  const streams = [];
   try {
-    stream = fs.createReadStream(file, { encoding: 'utf8' });
-  } catch {
-    return;
+    for (let index = 0; index < files.length; index++) {
+      while (streams.length < count && index + streams.length < files.length) streams.push(open(files[index + streams.length].file));
+      yield { ...files[index], lines: readLines(streams.shift()) };
+    }
+  } finally {
+    for (const stream of streams) stream.destroy();
   }
-  const lines = readline.createInterface({ input: stream, crlfDelay: Infinity });
+}
+
+/**
+ * Async iterator over the lines of a text file. Unreadable files yield nothing.
+ * Not node:readline: that also breaks lines at U+2028, which JSON allows inside
+ * a string, so it loses records. Splitting the bytes is about twice as fast too.
+ */
+export async function* readLines(file) {
+  const stream = typeof file === 'string' ? open(file) : file;
+  let begun = []; // the start of a line that runs past the end of its chunk
   try {
-    for await (const line of lines) yield line;
+    for await (const chunk of stream) {
+      let start = 0;
+      for (let end; (end = chunk.indexOf(10, start)) >= 0; start = end + 1) {
+        yield begun.length ? Buffer.concat([...begun, chunk.subarray(start, end)]).toString() : chunk.toString('utf8', start, end);
+        begun = [];
+      }
+      if (start < chunk.length) begun.push(chunk.subarray(start));
+    }
+    if (begun.length) yield Buffer.concat(begun).toString();
   } catch {
     /* truncated or vanished: keep what we have */
   } finally {
     // Wait for the handle to really close: on Windows an open file cannot be moved or deleted.
-    lines.close();
     if (!stream.closed) await new Promise((resolve) => stream.once('close', resolve).destroy());
   }
 }

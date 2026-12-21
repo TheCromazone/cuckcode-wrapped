@@ -45,6 +45,18 @@ const clip = (text, max) => {
   const flat = String(text || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
   return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
 };
+
+/** Twelve months of days for the calendar: 0 for a quiet day up to 4 for the loudest, and 5 for the peak itself. */
+function calendar(year, tokens, peak) {
+  const most = tokens[peak];
+  return Array.from({ length: 12 }, (_, month) =>
+    Array.from({ length: new Date(year, month + 1, 0).getDate() }, (__, day) => {
+      const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(day + 1).padStart(2, '0')}`;
+      if (key === peak) return 5;
+      return tokens[key] > 0 ? Math.max(1, Math.ceil(Math.sqrt(tokens[key] / most) * 4)) : 0; // square root, or one huge day flattens the rest
+    }),
+  );
+}
 const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 
 const LADDER = [
@@ -62,7 +74,7 @@ const TIER_QUIP = {
   mid: 'Sensible. Almost suspicious.',
   small: 'The cheap one, and proud of it.',
   local: 'Homegrown. It runs warm.',
-  other: 'No public price. A private arrangement.',
+  other: 'Not on any price list we have. A private arrangement.',
 };
 
 const TELL_COPY = {
@@ -180,7 +192,7 @@ export function buildStory(stats, { label = '', demo = false, repo = 'github.com
     art: 'blobs',
     head: `At list price, that is **${money(stats.cost)}**.`,
     body: priceLine,
-    note: stats.unpriced.length ? `${list(stats.unpriced.slice(0, 3))} had no public price and ${stats.unpriced.length === 1 ? 'is' : 'are'} counted as free.` : '',
+    note: stats.unpriced.length ? `${list(stats.unpriced.slice(0, 3))} ${stats.unpriced.length === 1 ? 'is not on our price list, so it counts' : 'are not on our price list, so they count'} as free.` : '',
   });
 
   // Chapter 2: who did the work
@@ -435,6 +447,7 @@ export function buildStory(stats, { label = '', demo = false, repo = 'github.com
       body:
         `${money(big.cost)} at list price${big.prompts ? `, across ${plural(big.prompts, 'prompt')}` : ''}. We hope it shipped.` +
         (stats.days.streak >= 3 ? ` Your longest streak was ${int(stats.days.streak)} days in a row.` : ''),
+      viz: /^\d{4}$/.test(label) ? { kind: 'year', months: calendar(Number(label), stats.days.tokens, big.day), active: stats.days.active } : undefined,
     });
   }
 
@@ -485,13 +498,14 @@ export function buildStory(stats, { label = '', demo = false, repo = 'github.com
 
   const hub = stats.github;
   if (hub) {
+    const when = /^\d{4}$/.test(label) ? `in ${label}` : 'in the last year';
     const unloved = hub.createdUnstarred === hub.created ? (hub.created === 1 ? 'It has no stars' : 'None has a star') : `${int(hub.createdUnstarred)} have no stars`;
     page('github', 'stat', {
       art: 'fan',
       head: `GitHub counted **${plural(hub.contributions, 'contribution')}** from ${hub.login}.`,
       body: hub.created
-        ? `You started ${plural(hub.created, 'repo')} this year. ${unloved}. The models wrote the code; the ideas were all you.`
-        : 'No new repos this year. For once, the restraint was yours.',
+        ? `You started ${plural(hub.created, 'repo')} ${when}. ${unloved}. The models wrote the code; the ideas were all you.`
+        : `No new repos ${when}. For once, the restraint was yours.`,
     });
   }
 
