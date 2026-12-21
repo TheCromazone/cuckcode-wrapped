@@ -1,0 +1,20 @@
+{
+  "name": "cuckcode-wrapped",
+  "version": "0.1.0",
+  "description": "Your year of watching models write your code. A Wrapped for Claude Code, Codex, Gemini CLI, OpenCode and the rest.",
+  "type": "module",
+  "license": "MIT",
+  "author": "TheCromazone",
+  "repository": { "type": "git", "url": "git+https://github.com/TheCromazone/cuckcode-wrapped.git" },
+  "homepage": "https://github.com/TheCromazone/cuckcode-wrapped#readme",
+  "bin": { "cuckcode-wrapped": "bin/cuckcode-wrapped.mjs" },
+  "files": ["bin", "src", "public", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node bin/cuckcode-wrapped.mjs",
+    "demo": "node bin/cuckcode-wrapped.mjs --demo",
+    "test": "node --test",
+    "update-prices": "node scripts/update-prices.mjs"
+  },
+  "keywords": ["wrapped", "claude-code", "codex", "gemini-cli", "opencode", "ollama", "tokens", "parody"]
+}

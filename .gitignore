@@ -1,0 +1,9 @@
+node_modules/
+.claude/
+.DS_Store
+*.log
+
+# Anything a scan writes is yours, not the repository's.
+archive-*.json
+wrapped-*.json
+cuckcode-wrapped-*.png
