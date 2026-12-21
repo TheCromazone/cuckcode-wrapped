@@ -78,6 +78,11 @@ export function createServer({ build, demo = false }) {
       if (url.pathname === '/api/scan') {
         res.writeHead(200, { ...HEADERS, 'Content-Type': 'text/event-stream; charset=utf-8', Connection: 'keep-alive' });
         const emit = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+        // Reloading the page replays the last scan; only a rescan reads everything again.
+        if (last.has(kind) && !running.has(kind) && !url.searchParams.has('fresh')) {
+          emit('done', last.get(kind));
+          return res.end();
+        }
         const job = scan(kind);
         const watcher = (progress) => emit('progress', progress);
         job.watchers.add(watcher);

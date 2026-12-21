@@ -3,6 +3,7 @@
 // not dollars, so cost comes from list prices only.
 
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { envDirs, existing, home, readJson, walk } from '../fsutil.mjs';
 import { addTurn, finish, humanText, inRange, newSession, recordPrompt, recordTool, toMs } from '../session.mjs';
 
@@ -21,7 +22,7 @@ function readThread(thread, fallbackId, { sessions, from, to }) {
   const tree = thread.env?.initial?.trees?.[0]?.uri;
   if (typeof tree === 'string' && tree.startsWith('file://')) {
     try {
-      session.cwd = decodeURIComponent(new URL(tree).pathname);
+      session.cwd = fileURLToPath(tree, { windows: /^file:\/\/\/[a-z](?::|%3a)/i.test(tree) });
     } catch {
       /* not a path we can read */
     }

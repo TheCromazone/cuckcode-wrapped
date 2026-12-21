@@ -269,7 +269,7 @@ export function aggregate(sessions, context = {}) {
     webSearches: n.web,
     lines: { added: n.added, removed: n.removed },
     prs: n.prs,
-    days: { active: dayList.length, streak: longestStreak(Object.keys(days)), biggest: dayList[0] ? { day: dayList[0][0], ...dayList[0][1] } : null },
+    days: { active: dayList.length, streak: longestStreak(Object.keys(days)), biggest: dayList[0] ? { day: dayList[0][0], ...dayList[0][1] } : null, tokens: Object.fromEntries(dayList.map(([day, { tok }]) => [day, tok])) },
     projects: projectList.slice(0, 8).map(({ key, dir, scratch: _, ...project }) => project),
     projectCount: projectList.length,
     oneShot: projectList.filter((project) => project.sessions === 1).length,

@@ -123,6 +123,15 @@ test('nothing a person typed can reach the poster', () => {
   for (const session of sessions) if (session.firstPrompt) assert.ok(!recap.includes(session.firstPrompt));
 });
 
+test('the calendar has every day of the year and one peak', () => {
+  const stats = aggregate([tiny()], { label: '2026' });
+  const viz = (label) => buildStory(stats, { label }).pages.find((page) => page.id === 'bigday').viz;
+  assert.deepEqual(viz('2026').months.map((days) => days.length), [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]);
+  assert.equal(viz('2026').months[2][2], 5); // 3 March
+  assert.equal(viz('2026').months.flat().filter(Boolean).length, 1);
+  assert.equal(viz('all'), undefined); // more than one year does not fit in one
+});
+
 test('a single small session still makes a story', () => {
   const stats = aggregate([tiny()], { git: null, github: null, local: null, sources: [], label: '2026' });
   const story = buildStory(stats, { label: '2026' });

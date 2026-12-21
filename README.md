@@ -20,7 +20,7 @@ The pictures use the built-in sample data. Nobody's real year is in this reposit
 npx github:TheCromazone/cuckcode-wrapped
 ```
 
-You need Node 20 or newer (22.5 or newer to read the tools that store sessions in SQLite). It scans, then opens `http://127.0.0.1:4747`. **Rescan** in the top corner, or the R key, reads everything again. Arrow keys, a tap, a swipe or the scroll wheel turn the page.
+You need Node 20 or newer (22.5 or newer to read the tools that store sessions in SQLite). It scans, then opens `http://127.0.0.1:4747`. Reloading the page replays the last scan; **Rescan** in the top corner, or the R key, reads everything again. Arrow keys, a tap, a swipe or the scroll wheel turn the page.
 
 To look before you scan:
 
@@ -59,16 +59,16 @@ Everything.
 - The server listens on `127.0.0.1` only and refuses requests from any other host or site.
 - Two things touch the network: the page loads its two typefaces from Google Fonts, and the optional `gh` query goes to GitHub. `--no-github` skips the second. Nothing else is sent anywhere, and there is no telemetry.
 - It never opens a credentials file.
-- Harnesses delete old logs (Claude Code keeps about a month). So that a year can still be a year, each scan saves a summary of every session to `~/.cuckcode-wrapped/archive-<year>.json`, readable only by you: the counts, the folder, the session's title and the first 140 characters of its opening prompt. `--no-archive` turns that off; deleting the folder forgets it.
+- Harnesses delete old logs (Claude Code keeps about a month). So that a year can still be a year, each scan saves a summary of every session to `~/.cuckcode-wrapped/archive-<year>.json`, readable only by you: the counts, the folder, the session's title and the first 140 characters of its opening prompt. `--no-archive` turns that off; deleting the folder forgets it. An archive that cannot be read is renamed to `.bak`, never overwritten.
 - The poster holds your type, your top models, your top project names and three figures. One page of the story quotes your own opening prompt back to you; that page is never drawn on the poster.
 
 ## About the numbers
 
 - **Tokens** include cache reads, which is most of them. That is what the second page is about.
-- **Cost is list price**, not what you paid. Claude models use Anthropic's published rates, everything else a snapshot of [LiteLLM's price list](https://github.com/BerriAI/litellm) (`npm run update-prices` refreshes it). On a subscription you paid less. Models running on your own machine cost nothing. A model with no known price counts as zero unless the harness wrote down a cost itself.
+- **Cost is list price**, not what you paid. Claude models use Anthropic's published rates, everything else a snapshot of [LiteLLM's price list](https://github.com/BerriAI/litellm) (`npm run update-prices` refreshes it). On a subscription you paid less. Models running on your own machine cost nothing. A model with no known price counts as zero unless the harness wrote down a cost itself, and an archived session is priced again once its model is on the list.
 - **Hours watched** is active time: gaps longer than five minutes are not counted.
 - **Words you typed** counts at most 300 words of any one prompt, on the theory that you pasted the rest.
-- **The year** is the calendar year in your local time. `--year 2025` picks another, `--all` takes everything on disk.
+- **The year** is the calendar year in your local time. `--year 2025` picks another, `--all` takes everything on disk and every year in the archive.
 
 ## Options
 

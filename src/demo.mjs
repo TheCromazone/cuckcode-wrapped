@@ -17,7 +17,7 @@ function seeded(seed) {
 }
 
 const HARNESSES = [
-  { id: 'claude-code', weight: 46, effort: 'xhigh', models: [['claude-opus-5-5', 60], ['claude-fable-5-2', 34], ['claude-haiku-5-5', 6]] },
+  { id: 'claude-code', weight: 46, effort: 'xhigh', models: [['claude-opus-5-6', 60], ['claude-fable-5-2', 34], ['claude-haiku-5-5', 6]] },
   { id: 'codex', weight: 26, effort: 'xhigh', models: [['gpt-6.3-astra', 82], ['gpt-5.4-mini', 18]] },
   { id: 'gemini-cli', weight: 12, effort: 'high', models: [['gemini-4-neon', 70], ['gemini-3.8-flash', 30]] },
   { id: 'opencode', weight: 11, effort: 'medium', models: [['qwen2.5-coder:32b', 55, 'ollama'], ['deepseek-v4-pro', 30], ['grok-4.5', 15]] },

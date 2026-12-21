@@ -1,6 +1,7 @@
 // One scan, start to finish: read every harness, fold in the archive, look at
 // git and the local model hoard, then write the story.
 
+import fs from 'node:fs';
 import { mergeArchive } from './archive.mjs';
 import { demoContext, demoSessions } from './demo.mjs';
 import { scanGit, scanGitHub } from './git.mjs';
@@ -10,7 +11,7 @@ import { scanAll } from './sources/index.mjs';
 import { aggregate } from './stats.mjs';
 import { buildStory } from './story.mjs';
 
-export const VERSION = '0.1.0';
+export const VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 /** A calendar year in local time, or everything. */
 export function rangeOf({ year, all } = {}) {
@@ -33,6 +34,7 @@ export async function buildWrapped(options = {}) {
     sessions = demoSessions(label);
     context = demoContext(sessions);
   } else {
+    const asked = useGitHub ? scanGitHub({ from, to }) : null; // needs nothing from the logs, so it runs beside them
     const found = await scanAll({
       from,
       to,
@@ -44,7 +46,7 @@ export async function buildWrapped(options = {}) {
     onProgress({ step: 'Reading git history', done: 0, total: 0 });
     const git = useGit ? await scanGit(dirs, { from, to, onProgress: (done, total) => onProgress({ step: 'Reading git history', done, total }) }) : null;
     onProgress({ step: 'Asking GitHub', done: 0, total: 0 });
-    const github = useGitHub ? await scanGitHub({ from, to }) : null;
+    const github = await asked;
     onProgress({ step: 'Counting local models', done: 0, total: 0 });
     context = { git, github, local: scanLocal(dirs), sources: found.sources };
   }

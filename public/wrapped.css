@@ -481,6 +481,50 @@ button:focus-visible {
   font: 500 12px/16px var(--text);
 }
 
+.year {
+  width: 322px;
+  margin-top: 28px;
+}
+
+.month {
+  display: grid;
+  grid-template-columns: 28px repeat(31, 1fr);
+  gap: 2px;
+  margin-bottom: 2px;
+  animation: fade 400ms linear both;
+  animation-delay: calc(700ms + var(--n) * 45ms);
+}
+
+.month span {
+  height: 8px;
+  color: var(--soft);
+  font: 500 11px/8px var(--text);
+  text-align: left;
+}
+
+.month i {
+  height: 8px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.month .l1 {
+  background: var(--deep);
+}
+.month .l2 {
+  background: var(--mid);
+}
+.month .l3 {
+  background: var(--key);
+}
+.month .l4 {
+  background: var(--soft);
+}
+.month .l5 {
+  background: var(--white);
+  outline: 2px solid var(--white);
+}
+
 /* Ranked list */
 
 .list {

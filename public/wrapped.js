@@ -168,9 +168,13 @@ function paintField(page) {
 
 const TEMPLATES = {
   teaser(page, el) {
-    addText(el, 'h1', 'big rise far', page.big);
+    const big = addText(el, 'h1', 'big rise far', page.big);
     if (page.small) addText(el, 'p', 'small fade', page.small);
-    return () => (still ? arrive() : runTimer(2400));
+    return () => {
+      shrink(big, 36); // one long word can be wider than the frame
+      if (still) arrive();
+      else runTimer(2400);
+    };
   },
 
   count(page, el) {
@@ -236,6 +240,17 @@ const TEMPLATES = {
       });
       const axis = add(hours, 'p', 'axis');
       for (const label of ['12am', '6am', '12pm', '6pm', '12am']) addText(axis, 'span', '', label);
+    }
+    if (page.viz?.kind === 'year') {
+      const year = add(el, 'div', 'year');
+      year.setAttribute('role', 'img');
+      year.setAttribute('aria-label', `Calendar of the year. ${page.viz.active} active days, brighter for more tokens`);
+      page.viz.months.forEach((days, month) => {
+        const row = add(year, 'div', 'month');
+        row.style.setProperty('--n', month);
+        addText(row, 'span', '', month % 3 ? '' : ['Jan', 'Apr', 'Jul', 'Oct'][month / 3]);
+        for (const level of days) add(row, 'i', `l${level}`);
+      });
     }
     if (page.note) addText(el, 'p', 'note fade', page.note);
     const words = plain(`${page.head} ${page.body || ''}`).split(/\s+/).length;
@@ -393,18 +408,21 @@ function cover({ title, step, busy = false, actions = false }) {
   $('rescan').disabled = busy;
 }
 
-function scan() {
+/** Ask for the story. The server replays its last scan unless `fresh` asks it to read everything again. */
+function scan(fresh = false) {
   if (stream) return;
   const began = Date.now();
+  let working = false;
   cover({ title: payload ? 'Rescanning your machine' : 'Scanning your machine', step: 'Looking for coding agents', busy: true });
   const finish = (fn) => {
     if (!stream) return;
     stream.close();
     stream = null;
-    setTimeout(fn, still ? 0 : Math.max(0, 900 - (Date.now() - began)));
+    setTimeout(fn, still || !working ? 0 : Math.max(0, 900 - (Date.now() - began)));
   };
-  stream = new EventSource(`/api/scan${demo ? '?demo=1' : ''}`);
+  stream = new EventSource(`/api/scan?${new URLSearchParams({ ...(demo && { demo: 1 }), ...(fresh && { fresh: 1 }) })}`);
   stream.addEventListener('progress', (event) => {
+    working = true;
     const { step, done, total } = JSON.parse(event.data);
     $('overlay-step').textContent = total ? `${step}, ${done.toLocaleString('en-US')} of ${total.toLocaleString('en-US')}` : step;
     if (total) $('overlay-bar').style.setProperty('--p', Math.max(0.04, done / total));
@@ -484,9 +502,9 @@ frame.addEventListener('click', (event) => {
 
 $('next').addEventListener('click', () => (index === pages.length - 1 ? go(0, -1) : next()));
 $('back').addEventListener('click', back);
-$('retry').addEventListener('click', scan);
+$('retry').addEventListener('click', () => scan(true));
 $('sample-button').addEventListener('click', () => useDemo(true));
-$('rescan').addEventListener('click', () => (demo && !payload?.meta.forced ? useDemo(false) : scan()));
+$('rescan').addEventListener('click', () => (demo && !payload?.meta.forced ? useDemo(false) : scan(true)));
 
 $('save').addEventListener('click', async () => {
   const label = $('save-label');
@@ -502,7 +520,7 @@ $('save').addEventListener('click', async () => {
 addEventListener('keydown', (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   const key = event.key;
-  if (key === 'r' || key === 'R') return scan();
+  if (key === 'r' || key === 'R') return scan(true);
   if (!overlay.hidden) return;
   if (key === 'ArrowRight' || key === 'ArrowDown' || key === 'PageDown') next();
   else if (key === 'ArrowLeft' || key === 'ArrowUp' || key === 'PageUp') back();

@@ -86,6 +86,13 @@ test('a scan can be watched', async (t) => {
   assert.equal(events.at(-1)[1].stats, undefined);
 });
 
+test('reloading replays the last scan, a rescan does the work again', async (t) => {
+  let builds = 0;
+  const { base } = await start(t, async ({ demo }) => ({ ...payload(demo), edition: String(++builds) }));
+  const edition = async (query = '') => (await (await fetch(`${base}/api/scan${query}`)).text()).match(/"edition":"(\d)"/)[1];
+  assert.deepEqual([await edition(), await edition(), await edition('?fresh=1'), await edition()], ['1', '1', '2', '2']);
+});
+
 test('a scan that fails says so instead of hanging', async (t) => {
   const { base } = await start(t, async () => {
     throw new Error('disk on fire');

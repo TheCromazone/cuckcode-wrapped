@@ -3,7 +3,7 @@
 
 import path from 'node:path';
 import { costOf } from '../pricing.mjs';
-import { envDirs, existing, home, parse, readLines, walk } from '../fsutil.mjs';
+import { envDirs, existing, home, openAhead, parse, walk } from '../fsutil.mjs';
 import {
   bump,
   dayBucket,
@@ -48,15 +48,16 @@ async function scan({ dirs = roots(), from = -Infinity, to = Infinity, onProgres
   const sessions = new Map();
   const seenInEarlierFiles = new Set(); // message ids, so resumed or forked copies count once
   let bytes = 0;
-  for (let index = 0; index < files.length; index++) {
-    onProgress(index, files.length);
-    bytes += files[index].size;
-    await scanFile(files[index].file, { sessions, seenInEarlierFiles, from, to });
+  let done = 0;
+  for (const { file, size, lines } of openAhead(files)) {
+    onProgress(done++, files.length);
+    bytes += size;
+    await scanFile(file, lines, { sessions, seenInEarlierFiles, from, to });
   }
   return { sessions: [...sessions.values()].filter(finish), files: files.length, bytes };
 }
 
-async function scanFile(file, { sessions, seenInEarlierFiles, from, to }) {
+async function scanFile(file, lines, { sessions, seenInEarlierFiles, from, to }) {
   const fallbackId = path.basename(file, '.jsonl');
   const messages = new Map(); // message id -> usage counted so far (one response spans several lines)
   const toolIds = new Set();
@@ -67,7 +68,7 @@ async function scanFile(file, { sessions, seenInEarlierFiles, from, to }) {
     return session;
   };
 
-  for await (const line of readLines(file)) {
+  for await (const line of lines) {
     if (!RELEVANT.test(line)) continue;
     const record = parse(line);
     if (!record) continue;
